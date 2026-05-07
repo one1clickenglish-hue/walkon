@@ -1,0 +1,667 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WALK ON 2.0 | Premium Student Portal</title>
+    
+    <!-- Dependencies -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script src="https://unpkg.com/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #030712;
+            --surface: #111827;
+            --surface-accent: #1f2937;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.25);
+            --text: #f9fafb;
+            --text-dim: #9ca3af;
+            --border: rgba(255, 255, 255, 0.08);
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        
+        body {
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(circle at 0% 0%, #0f172a 0%, transparent 40%),
+                radial-gradient(circle at 100% 100%, #1e1b4b 0%, transparent 40%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 10px;
+            line-height: 1.5;
+        }
+
+        /* UI Containers */
+        .container { max-width: 1100px; margin: 0 auto; padding: 10px; }
+        .glass { background: rgba(17, 24, 39, 0.7); backdrop-filter: blur(16px); border: 1px solid var(--border); border-radius: 20px; }
+        
+        /* Typography */
+        h1, h2, h3 { font-weight: 800; letter-spacing: -0.02em; }
+        .text-accent { color: var(--accent); }
+        .small-caps { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim); font-weight: 700; }
+
+        /* Header */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 15px 20px; }
+        .logo { font-size: 1.25rem; font-weight: 800; }
+        .logo span { color: var(--accent); }
+
+        /* Dashboard Grid */
+        .main-grid { display: grid; grid-template-columns: 300px 1fr; gap: 20px; }
+        @media (max-width: 850px) { .main-grid { grid-template-columns: 1fr; } }
+
+        /* Sidebar Card */
+        .sidebar-card { padding: 25px; text-align: center; height: sticky; top: 20px; }
+        .avatar-container { position: relative; width: 100px; height: 100px; margin: 0 auto 15px; }
+        .avatar { width: 100%; height: 100%; border-radius: 30px; object-fit: cover; border: 2px solid var(--accent); padding: 3px; }
+        .lvl-badge { position: absolute; bottom: -5px; right: -5px; background: var(--accent); color: var(--bg); font-weight: 900; font-size: 0.6rem; padding: 4px 8px; border-radius: 8px; }
+        
+        .xp-bar { width: 100%; height: 6px; background: var(--surface-accent); border-radius: 10px; margin: 10px 0; overflow: hidden; }
+        .xp-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.6s ease; box-shadow: 0 0 10px var(--accent-glow); }
+
+        /* Navigation */
+        .tab-nav { display: flex; gap: 8px; background: var(--surface); padding: 5px; border-radius: 14px; margin-bottom: 20px; }
+        .tab-btn { flex: 1; border: none; background: transparent; color: var(--text-dim); padding: 10px; border-radius: 10px; cursor: pointer; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.85rem; transition: 0.2s; }
+        .tab-btn.active { background: var(--surface-accent); color: var(--accent); }
+
+        /* Content Panes */
+        .pane { display: none; animation: fadeIn 0.3s ease-out; }
+        .pane.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Cards */
+        .card { padding: 20px; margin-bottom: 15px; }
+        .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+        .stat-box { background: var(--surface-accent); padding: 12px; border-radius: 15px; text-align: center; }
+        .stat-val { display: block; font-size: 1.25rem; font-weight: 800; color: var(--accent); }
+
+        /* Buttons */
+        .btn { border: none; padding: 10px 18px; border-radius: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; transition: 0.2s; }
+        .btn:active { transform: scale(0.97); }
+        .btn-p { background: var(--accent); color: var(--bg); box-shadow: 0 4px 15px var(--accent-glow); }
+        .btn-s { background: var(--surface-accent); color: var(--text); }
+        .btn-d { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.2); }
+        .btn-icon { padding: 8px; border-radius: 10px; }
+
+        /* Class Items */
+        .class-item { background: var(--surface); padding: 15px; border-radius: 15px; margin-bottom: 10px; border: 1px solid var(--border); transition: 0.2s; }
+        .class-item:hover { border-color: var(--accent); }
+        .class-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .report-body { margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border); display: none; }
+        .report-body.open { display: block; }
+        .report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; font-size: 0.85rem; }
+
+        /* Modals */
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px; backdrop-filter: blur(5px); }
+        .modal-content { width: 100%; max-width: 500px; padding: 25px; max-height: 90vh; overflow-y: auto; }
+        
+        input, textarea, select { width: 100%; background: var(--surface-accent); border: 1px solid var(--border); border-radius: 10px; padding: 12px; color: #fff; margin-top: 5px; font-size: 0.9rem; }
+        label { display: block; margin-top: 15px; font-size: 0.75rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; }
+
+        /* Teacher Mode UI */
+        .teacher-only { display: none !important; }
+        body.teacher-active .teacher-only { display: flex !important; }
+        body.teacher-active .btn-teacher-toggle { background: var(--danger); color: white; }
+        .badge-list { display: flex; gap: 8px; justify-content: center; margin-top: 15px; flex-wrap: wrap; }
+        .badge { width: 35px; height: 35px; background: var(--surface-accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--text-dim); }
+        .badge.earned { color: var(--warning); background: rgba(245, 158, 11, 0.1); border: 1px solid var(--warning); }
+
+        /* Notifications */
+        .toast { position: fixed; bottom: 20px; right: 20px; background: var(--accent); color: var(--bg); padding: 12px 20px; border-radius: 12px; font-weight: 800; z-index: 2000; animation: slideIn 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28); box-shadow: 0 10px 20px rgba(0,0,0,0.3); }
+        @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body id="appBody">
+
+    <div class="container">
+        <!-- HEADER -->
+        <header class="glass header">
+            <div class="logo">WALK<span>ON 2.0</span></div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-s btn-icon" onclick="exportPDF()" title="Export PDF"><i data-lucide="download"></i></button>
+                <button class="btn btn-s btn-teacher-toggle" id="teacherUnlockBtn" onclick="toggleTeacherMode()"><i data-lucide="lock"></i></button>
+            </div>
+        </header>
+
+        <div class="main-grid">
+            <!-- SIDEBAR -->
+            <aside>
+                <div class="glass sidebar-card">
+                    <div class="avatar-container">
+                        <img id="ui-avatar" src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&h=200&fit=crop" class="avatar" alt="Student">
+                        <span class="lvl-badge" id="ui-level">LVL 1</span>
+                    </div>
+                    <h2 id="ui-name">Student Name</h2>
+                    <p id="ui-goal" style="color: var(--text-dim); font-size: 0.8rem; margin-top: 5px;">Goal: Proficiency</p>
+                    
+                    <div style="margin-top: 20px;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.65rem; font-weight: 800;">
+                            <span class="small-caps">XP Progress</span>
+                            <span id="ui-xp-text">0 / 100</span>
+                        </div>
+                        <div class="xp-bar"><div id="ui-xp-fill" class="xp-fill"></div></div>
+                    </div>
+
+                    <div class="badge-list" id="ui-badges">
+                        <!-- Badges rendered here -->
+                    </div>
+
+                    <button class="btn btn-s teacher-only" style="width: 100%; margin-top: 20px;" onclick="openModal('modalSettings')">
+                        <i data-lucide="settings"></i> Profile Settings
+                    </button>
+                </div>
+
+                <div class="glass card teacher-only" style="margin-top: 20px; border-color: var(--danger);">
+                    <h4 class="small-caps" style="color: var(--danger); margin-bottom: 10px;"><i data-lucide="eye-off" style="width:12px"></i> Private Notes</h4>
+                    <textarea id="ui-private-notes" style="font-size: 0.75rem; height: 100px;" oninput="saveTeacherNotes(this.value)" placeholder="Internal observations..."></textarea>
+                </div>
+            </aside>
+
+            <!-- MAIN CONTENT -->
+            <main>
+                <div class="stat-row">
+                    <div class="glass stat-box">
+                        <span class="small-caps">Attendance</span>
+                        <span class="stat-val" id="stat-attendance">0%</span>
+                    </div>
+                    <div class="glass stat-box">
+                        <span class="small-caps">Classes</span>
+                        <span class="stat-val" id="stat-classes">0</span>
+                    </div>
+                    <div class="glass stat-box">
+                        <span class="small-caps">Streak</span>
+                        <span class="stat-val" id="stat-streak">0</span>
+                    </div>
+                </div>
+
+                <nav class="tab-nav">
+                    <button class="tab-btn active" onclick="switchTab(this, 'paneTracker')"><i data-lucide="calendar"></i> Tracker</button>
+                    <button class="tab-btn" onclick="switchTab(this, 'paneVocab')"><i data-lucide="book-open"></i> Vocab</button>
+                    <button class="tab-btn" onclick="switchTab(this, 'paneAnalytics')"><i data-lucide="bar-chart-3"></i> Analytics</button>
+                </nav>
+
+                <!-- PANE: TRACKER -->
+                <div id="paneTracker" class="pane active">
+                    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                        <input type="text" id="classSearch" placeholder="Filter by topic..." style="margin: 0;" oninput="renderClasses()">
+                        <button class="btn btn-p teacher-only" onclick="openClassModal()"><i data-lucide="plus"></i> Add</button>
+                    </div>
+                    <div id="classList">
+                        <!-- Classes injected here -->
+                    </div>
+                </div>
+
+                <!-- PANE: VOCAB -->
+                <div id="paneVocab" class="pane">
+                    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                        <input type="text" id="vocabSearch" placeholder="Search words..." style="margin: 0;" oninput="renderVocab()">
+                        <button class="btn btn-p teacher-only" onclick="openModal('modalVocab')"><i data-lucide="plus"></i> New</button>
+                    </div>
+                    <div id="vocabList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px;">
+                        <!-- Vocab injected here -->
+                    </div>
+                </div>
+
+                <!-- PANE: ANALYTICS -->
+                <div id="paneAnalytics" class="pane">
+                    <div class="glass card">
+                        <canvas id="attendanceChart" height="200"></canvas>
+                    </div>
+                    <div class="glass card" style="margin-top: 15px;">
+                        <canvas id="vocabChart" height="200"></canvas>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL: CLASS -->
+    <div id="modalClass" class="modal">
+        <div class="modal-content glass">
+            <h3 id="classModalTitle">New Class Report</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div><label>Date</label><input type="date" id="c-date"></div>
+                <div><label>Topic</label><input type="text" id="c-topic"></div>
+            </div>
+            <div style="display: flex; gap: 20px; margin-top: 10px;">
+                <label style="display: flex; align-items: center; gap: 8px;"><input type="checkbox" id="c-present" style="width:auto"> Present</label>
+                <label style="display: flex; align-items: center; gap: 8px;"><input type="checkbox" id="c-hw" style="width:auto"> HW Done</label>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div><label>Grammar</label><textarea id="c-grammar" rows="2"></textarea></div>
+                <div><label>Vocab</label><textarea id="c-vocab" rows="2"></textarea></div>
+            </div>
+            <label>Feedback</label>
+            <textarea id="c-feedback" rows="3"></textarea>
+            <label>Next Step</label>
+            <input type="text" id="c-next">
+
+            <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end;">
+                <button class="btn btn-s" onclick="closeModal('modalClass')">Cancel</button>
+                <button class="btn btn-p" onclick="saveClass()">Save Report</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: VOCAB -->
+    <div id="modalVocab" class="modal">
+        <div class="modal-content glass">
+            <h3>Add Vocabulary</h3>
+            <label>Word/Expression</label><input type="text" id="v-term">
+            <label>Meaning</label><input type="text" id="v-meaning">
+            <label>Example Sentence</label><textarea id="v-example" rows="2"></textarea>
+            <label>Category</label><input type="text" id="v-tag" placeholder="Business, Slang, etc.">
+            
+            <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end;">
+                <button class="btn btn-s" onclick="closeModal('modalVocab')">Cancel</button>
+                <button class="btn btn-p" onclick="saveVocab()">Add Word</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SETTINGS -->
+    <div id="modalSettings" class="modal">
+        <div class="modal-content glass">
+            <h3>Portal Settings</h3>
+            <label>Student Name</label><input type="text" id="s-name">
+            <label>Goal</label><input type="text" id="s-goal">
+            <label>Level</label><input type="text" id="s-level">
+            <label>Photo URL</label><input type="text" id="s-avatar">
+            
+            <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end;">
+                <button class="btn btn-s" onclick="closeModal('modalSettings')">Cancel</button>
+                <button class="btn btn-p" onclick="saveSettings()">Apply Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: PIN -->
+    <div id="modalPin" class="modal">
+        <div class="modal-content glass" style="max-width: 300px; text-align: center;">
+            <h3>Unlock Teacher Mode</h3>
+            <p style="font-size: 0.75rem; color: var(--text-dim); margin-bottom: 15px;">Enter PIN to reveal management tools.</p>
+            <input type="password" id="pinInput" placeholder="****" style="text-align: center; font-size: 1.5rem; letter-spacing: 0.5em;">
+            <div style="margin-top: 20px; display: flex; gap: 10px;">
+                <button class="btn btn-s" style="flex:1" onclick="closeModal('modalPin')">Cancel</button>
+                <button class="btn btn-p" style="flex:1" onclick="validatePin()">Unlock</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================================
+           A. INITIAL STATE & DATA MODEL
+           ============================================================ */
+        const DEFAULT_STATE = {
+            profile: {
+                name: "Daniel",
+                goal: "Professional Mastery",
+                level: "B2",
+                avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200",
+                xp: 0,
+                streak: 0,
+                notes: ""
+            },
+            classes: [],
+            vocab: [],
+            isTeacher: false
+        };
+
+        let state = JSON.parse(localStorage.getItem('walkon_v2_data')) || DEFAULT_STATE;
+        let editingClassId = null;
+        let chartInstances = {};
+
+        /* ============================================================
+           B. CORE ENGINE
+           ============================================================ */
+        function saveState() {
+            localStorage.setItem('walkon_v2_data', JSON.stringify(state));
+            updateUI();
+        }
+
+        function toast(msg) {
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.innerText = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 3000);
+        }
+
+        function switchTab(btn, paneId) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(paneId).classList.add('active');
+            if(paneId === 'paneAnalytics') initCharts();
+        }
+
+        function openModal(id) { 
+            document.getElementById(id).style.display = 'flex';
+            if(id === 'modalSettings') {
+                document.getElementById('s-name').value = state.profile.name;
+                document.getElementById('s-goal').value = state.profile.goal;
+                document.getElementById('s-level').value = state.profile.level;
+                document.getElementById('s-avatar').value = state.profile.avatar;
+            }
+        }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        /* ============================================================
+           C. TEACHER MODE
+           ============================================================ */
+        function toggleTeacherMode() {
+            if (state.isTeacher) {
+                state.isTeacher = false;
+                applyTeacherState();
+                saveState();
+            } else {
+                openModal('modalPin');
+            }
+        }
+
+        function validatePin() {
+            const input = document.getElementById('pinInput');
+            if (input.value === "1234") {
+                state.isTeacher = true;
+                input.value = "";
+                closeModal('modalPin');
+                applyTeacherState();
+                saveState();
+                toast("Teacher Access Granted");
+            } else {
+                alert("Incorrect PIN");
+            }
+        }
+
+        function applyTeacherState() {
+            const body = document.getElementById('appBody');
+            const btn = document.getElementById('teacherUnlockBtn');
+            if (state.isTeacher) {
+                body.classList.add('teacher-active');
+                btn.innerHTML = '<i data-lucide="unlock"></i>';
+            } else {
+                body.classList.remove('teacher-active');
+                btn.innerHTML = '<i data-lucide="lock"></i>';
+            }
+            lucide.createIcons();
+        }
+
+        /* ============================================================
+           D. CLASS MANAGEMENT
+           ============================================================ */
+        function openClassModal(id = null) {
+            editingClassId = id;
+            const modal = document.getElementById('modalClass');
+            const title = document.getElementById('classModalTitle');
+            
+            if (id) {
+                const c = state.classes.find(x => x.id === id);
+                title.innerText = "Edit Report";
+                document.getElementById('c-date').value = c.date;
+                document.getElementById('c-topic').value = c.topic;
+                document.getElementById('c-present').checked = c.present;
+                document.getElementById('c-hw').checked = c.hw;
+                document.getElementById('c-grammar').value = c.grammar;
+                document.getElementById('c-vocab').value = c.vocab;
+                document.getElementById('c-feedback').value = c.feedback;
+                document.getElementById('c-next').value = c.next;
+            } else {
+                title.innerText = "New Class Report";
+                modal.querySelectorAll('input, textarea').forEach(i => i.type === 'checkbox' ? i.checked = true : i.value = '');
+            }
+            openModal('modalClass');
+        }
+
+        function saveClass() {
+            const cData = {
+                id: editingClassId || Date.now(),
+                date: document.getElementById('c-date').value,
+                topic: document.getElementById('c-topic').value,
+                present: document.getElementById('c-present').checked,
+                hw: document.getElementById('c-hw').checked,
+                grammar: document.getElementById('c-grammar').value,
+                vocab: document.getElementById('c-vocab').value,
+                feedback: document.getElementById('c-feedback').value,
+                next: document.getElementById('c-next').value
+            };
+
+            if (!cData.date || !cData.topic) return alert("Date and Topic are required");
+
+            if (editingClassId) {
+                const idx = state.classes.findIndex(x => x.id === editingClassId);
+                state.classes[idx] = cData;
+            } else {
+                state.classes.push(cData);
+                if (cData.present) state.profile.xp += 50;
+                if (cData.hw) state.profile.xp += 20;
+            }
+
+            closeModal('modalClass');
+            saveState();
+            toast(editingClassId ? "Report Updated" : "Class Added");
+        }
+
+        function deleteClass(id) {
+            if (confirm("Delete this class report?")) {
+                state.classes = state.classes.filter(x => x.id !== id);
+                saveState();
+            }
+        }
+
+        function toggleReport(id) {
+            document.getElementById(`report-${id}`).classList.toggle('open');
+        }
+
+        /* ============================================================
+           E. RENDERING ENGINE
+           ============================================================ */
+        function updateUI() {
+            // Profile
+            document.getElementById('ui-avatar').src = state.profile.avatar;
+            document.getElementById('ui-name').innerText = state.profile.name;
+            document.getElementById('ui-goal').innerText = "Goal: " + state.profile.goal;
+            document.getElementById('ui-level').innerText = "LVL " + (Math.floor(state.profile.xp / 500) + 1);
+            document.getElementById('ui-private-notes').value = state.profile.notes;
+
+            // XP
+            const currentLvlXP = state.profile.xp % 500;
+            document.getElementById('ui-xp-text').innerText = `${currentLvlXP} / 500 XP`;
+            document.getElementById('ui-xp-fill').style.width = (currentLvlXP / 500 * 100) + "%";
+
+            // Stats
+            const total = state.classes.length;
+            const present = state.classes.filter(x => x.present).length;
+            document.getElementById('stat-classes').innerText = total;
+            document.getElementById('stat-attendance').innerText = total > 0 ? Math.round(present/total*100) + "%" : "0%";
+            document.getElementById('stat-streak').innerText = state.profile.streak;
+
+            // Badges
+            const badges = document.getElementById('ui-badges');
+            badges.innerHTML = '';
+            const badgeRules = [
+                { icon: 'award', earned: state.classes.length >= 1 },
+                { icon: 'flame', earned: state.classes.length >= 5 },
+                { icon: 'book', earned: state.vocab.length >= 10 },
+                { icon: 'zap', earned: state.profile.xp >= 1000 }
+            ];
+            badgeRules.forEach(b => {
+                badges.innerHTML += `<div class="badge ${b.earned ? 'earned' : ''}"><i data-lucide="${b.icon}" style="width:16px"></i></div>`;
+            });
+
+            renderClasses();
+            renderVocab();
+            lucide.createIcons();
+        }
+
+        function renderClasses() {
+            const search = document.getElementById('classSearch').value.toLowerCase();
+            const container = document.getElementById('classList');
+            const filtered = state.classes.filter(c => c.topic.toLowerCase().includes(search))
+                                         .sort((a,b) => new Date(b.date) - new Date(a.date));
+
+            container.innerHTML = filtered.length ? filtered.map(c => `
+                <div class="class-item">
+                    <div class="class-header" onclick="toggleReport(${c.id})">
+                        <div>
+                            <span class="small-caps" style="color:var(--text-dim)">${c.date}</span>
+                            <div style="font-weight:700">${c.topic}</div>
+                        </div>
+                        <div class="flex" style="gap:10px">
+                            ${c.present ? '<i data-lucide="check-circle" style="color:var(--success); width:18px"></i>' : '<i data-lucide="x-circle" style="color:var(--danger); width:18px"></i>'}
+                            <button class="btn btn-s btn-icon teacher-only" onclick="event.stopPropagation(); openClassModal(${c.id})"><i data-lucide="edit-3" style="width:14px"></i></button>
+                            <button class="btn btn-d btn-icon teacher-only" onclick="event.stopPropagation(); deleteClass(${c.id})"><i data-lucide="trash-2" style="width:14px"></i></button>
+                        </div>
+                    </div>
+                    <div class="report-body" id="report-${c.id}">
+                        <div class="report-grid">
+                            <div><span class="small-caps text-accent">Grammar</span><p>${c.grammar || 'None'}</p></div>
+                            <div><span class="small-caps text-accent">Vocab</span><p>${c.vocab || 'None'}</p></div>
+                            <div style="grid-column: span 2;"><span class="small-caps text-accent">Feedback</span><p>${c.feedback}</p></div>
+                        </div>
+                    </div>
+                </div>
+            `).join('') : '<p style="text-align:center; padding:20px; color:var(--text-dim)">No records found.</p>';
+        }
+
+        function renderVocab() {
+            const search = document.getElementById('vocabSearch').value.toLowerCase();
+            const container = document.getElementById('vocabList');
+            const filtered = state.vocab.filter(v => v.term.toLowerCase().includes(search));
+
+            container.innerHTML = filtered.map(v => `
+                <div class="glass card" style="padding:12px; position:relative;">
+                    <div class="flex between" style="margin-bottom:5px">
+                        <span class="small-caps" style="color:var(--accent)">${v.tag || 'General'}</span>
+                        <button class="teacher-only btn-d" style="padding:2px 5px; border-radius:5px" onclick="deleteVocab(${v.id})"><i data-lucide="x" style="width:10px"></i></button>
+                    </div>
+                    <div style="font-weight:800">${v.term}</div>
+                    <div style="font-size:0.75rem; color:var(--text-dim); margin-top:4px">${v.meaning}</div>
+                </div>
+            `).join('');
+        }
+
+        /* --- Vocab Actions --- */
+        function saveVocab() {
+            const term = document.getElementById('v-term').value;
+            const meaning = document.getElementById('v-meaning').value;
+            if (!term) return;
+            state.vocab.push({
+                id: Date.now(),
+                term, meaning,
+                example: document.getElementById('v-example').value,
+                tag: document.getElementById('v-tag').value
+            });
+            state.profile.xp += 10;
+            closeModal('modalVocab');
+            saveState();
+        }
+
+        function deleteVocab(id) {
+            state.vocab = state.vocab.filter(x => x.id !== id);
+            saveState();
+        }
+
+        /* --- Profile Actions --- */
+        function saveSettings() {
+            state.profile.name = document.getElementById('s-name').value;
+            state.profile.goal = document.getElementById('s-goal').value;
+            state.profile.level = document.getElementById('s-level').value;
+            state.profile.avatar = document.getElementById('s-avatar').value;
+            saveState();
+            closeModal('modalSettings');
+        }
+
+        function saveTeacherNotes(val) {
+            state.profile.notes = val;
+            localStorage.setItem('walkon_v2_data', JSON.stringify(state));
+        }
+
+        /* ============================================================
+           F. ANALYTICS (LIGHTWEIGHT CHART.JS)
+           ============================================================ */
+        function initCharts() {
+            const ctxA = document.getElementById('attendanceChart').getContext('2d');
+            const ctxV = document.getElementById('vocabChart').getContext('2d');
+
+            if(chartInstances.a) chartInstances.a.destroy();
+            if(chartInstances.v) chartInstances.v.destroy();
+
+            const attendanceData = [
+                state.classes.filter(x => x.present).length,
+                state.classes.filter(x => !x.present).length
+            ];
+
+            chartInstances.a = new Chart(ctxA, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Present', 'Absent'],
+                    datasets: [{
+                        data: attendanceData,
+                        backgroundColor: ['#38bdf8', '#1f2937'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { plugins: { legend: { position: 'bottom', labels: { color: '#9ca3af', font: { size: 10 } } } } }
+            });
+
+            chartInstances.v = new Chart(ctxV, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May'],
+                    datasets: [{
+                        label: 'Vocab Growth',
+                        data: [5, 12, 18, 25, state.vocab.length],
+                        borderColor: '#38bdf8',
+                        tension: 0.4
+                    }]
+                },
+                options: { scales: { y: { display: false }, x: { ticks: { color: '#9ca3af' } } }, plugins: { legend: { display: false } } }
+            });
+        }
+
+        /* ============================================================
+           G. EXPORT (jsPDF)
+           ============================================================ */
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(22);
+            doc.text("WALK ON 2.0 - Progress Report", 20, 20);
+            doc.setFontSize(14);
+            doc.text(`Student: ${state.profile.name}`, 20, 35);
+            doc.text(`Level: ${state.profile.level}`, 20, 45);
+            doc.text(`Total Classes: ${state.classes.length}`, 20, 55);
+            
+            let y = 75;
+            doc.text("Recent Topics:", 20, y);
+            y += 10;
+            state.classes.slice(0, 10).forEach(c => {
+                doc.setFontSize(10);
+                doc.text(`- ${c.date}: ${c.topic} (${c.present ? 'P' : 'A'})`, 25, y);
+                y += 7;
+            });
+
+            doc.save(`${state.profile.name}_WALKON_Report.pdf`);
+            toast("PDF Exported");
+        }
+
+        /* ============================================================
+           INIT
+           ============================================================ */
+        document.addEventListener("DOMContentLoaded", () => {
+            applyTeacherState();
+            updateUI();
+            lucide.createIcons();
+        });
+
+    </script>
+</body>
+</html>
